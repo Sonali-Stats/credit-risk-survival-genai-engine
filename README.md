@@ -74,4 +74,5 @@ python manage.py migrate
 python manage.py runserver
 ```
 git clone https://github.com
+
 Open `http://127.0.0` in your browser.
