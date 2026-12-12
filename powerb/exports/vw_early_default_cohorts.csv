@@ -1,0 +1,7 @@
+home_ownership,term_months,loan_count,early_defaults_12m,early_default_rate_pct
+MORTGAGE,36,3135,775,24.72
+MORTGAGE,60,1377,332,24.11
+OWN,36,725,159,21.93
+OWN,60,276,66,23.91
+RENT,36,3156,743,23.54
+RENT,60,1331,313,23.52

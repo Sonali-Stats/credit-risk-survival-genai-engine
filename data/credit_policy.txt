@@ -1,0 +1,9 @@
+POLICY SECTION 1: IFRS 9 EXPECTED CREDIT LOSS (ECL) STAGING RULES
+- Stage 1 (Performing): 12-month survival probability is >= 90.0% (12m PD <= 10%) AND DTI is below 30%. Requires 12-month ECL provisioning.
+- Stage 2 (Underperforming / Significant Increase in Credit Risk - SICR): 12-month survival probability drops between 75.0% and 89.9%, OR 24-month survival probability falls below 70.0%, OR DTI exceeds 32%. Requires Lifetime ECL provisioning and quarterly watchlist review.
+- Stage 3 (Credit-Impaired / High Default Risk): 12-month survival probability is below 75.0%, OR FICO score is below 640 with revolving utilization above 80%. Requires immediate workout/restructuring review and collateral audit.
+
+POLICY SECTION 2: UNDERWRITING & PRICING MITIGATION GUIDELINES
+- High Interest Rate Sensitivity: Borrowers with interest rates above 18% and survival drop > 15% between Month 12 and Month 24 should be offered step-down rate incentives after 12 consecutive on-time payments.
+- High Debt-to-Income (DTI > 28%): Require income verification and restrict credit line increases until DTI falls below 25%.
+- Revolving Utilization (> 75%): Flag for liquidity stress; recommend debt consolidation counseling if 24-month survival probability is under 75%.

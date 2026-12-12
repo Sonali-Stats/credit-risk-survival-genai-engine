@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit Risk Survival & GenAI Engine</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background: #f1f5f9; color: #1e293b; }
+        .navbar { background: #0f172a; color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar h1 { margin: 0; font-size: 1.25rem; }
+        .navbar span { font-size: 0.85rem; color: #94a3b8; }
+        .container { max-width: 1180px; margin: 24px auto; padding: 0 20px 60px; }
+        .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); margin-bottom: 24px; overflow: hidden; }
+        .card-header { padding: 14px 20px; font-weight: 700; border-bottom: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.98rem; }
+        .card-body { padding: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { background: #334155; color: #fff; padding: 3px 9px; border-radius: 5px; font-size: 0.8rem; font-weight: 600; }
+        .badge-warn { background: #fef08a; color: #854d0e; padding: 4px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; }
+        .text-danger { color: #dc2626; font-weight: 700; }
+        .text-success { color: #16a34a; font-weight: 700; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 24px; margin-bottom: 24px; }
+        @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+        .form-row { display: flex; gap: 10px; margin-bottom: 18px; }
+        select, input[type="text"] { flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; }
+        .btn { padding: 9px 18px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .kv-list { list-style: none; padding: 0; margin: 0 0 18px; }
+        .kv-list li { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+        .memo-box { white-space: pre-wrap; background: #f8fafc; border-left: 4px solid #2563eb; padding: 16px; border-radius: 6px; font-size: 0.94rem; line-height: 1.55; margin-top: 14px; }
+        svg { width: 100%; height: 290px; display: block; }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <h1>Credit Risk Survival & GenAI Engine</h1>
+    <span>Survival Analysis (CoxPH) + SHAP + Policy RAG</span>
+</div>
+
+<div class="container">
+    <div class="card">
+        <div class="card-header">1. SQL Portfolio Cohort Summary (vw_grade_risk_summary)</div>
+        <div class="card-body" style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Grade</th>
+                        <th>Total Loans</th>
+                        <th>Avg Loan ($)</th>
+                        <th>Avg Rate (%)</th>
+                        <th>Avg FICO</th>
+                        <th>Defaults</th>
+                        <th>Default Rate (%)</th>
+                        <th>Avg Months to Default</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in grade_summary %}
+                    <tr>
+                        <td><span class="badge">{{ row.grade }}</span></td>
+                        <td>{{ row.total_loans }}</td>
+                        <td>${{ row.avg_loan_amount }}</td>
+                        <td>{{ row.avg_interest_rate }}%</td>
+                        <td>{{ row.avg_fico }}</td>
+                        <td>{{ row.total_defaults }}</td>
+                        <td class="text-danger">{{ row.default_rate_pct }}%</td>
+                        <td>{{ row.avg_months_to_default }} mos</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card" style="margin-bottom:0;">
+            <div class="card-header">2. Select High-Risk Borrower (SQL Watchlist)</div>
+            <div class="card-body">
+                <form method="get" class="form-row">
+                    <select name="loan_id">
+                        {% for item in watchlist %}
+                        <option value="{{ item.loan_id }}" {% if item.loan_id == selected_loan_id %}selected{% endif %}>
+                            {{ item.loan_id }} (Grade {{ item.grade }} | FICO {{ item.fico_score }} | DTI {{ item.dti }}%)
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-primary" type="submit">Load</button>
+                </form>
+
+                <h4 style="margin:0 0 10px; font-size:0.95rem;">Borrower Profile: {{ risk_data.loan_id }}</h4>
+                <ul class="kv-list">
+                    <li><span>Loan Amount</span><strong>${{ risk_data.borrower_profile.loan_amnt }}</strong></li>
+                    <li><span>Interest Rate</span><strong>{{ risk_data.borrower_profile.int_rate }}%</strong></li>
+                    <li><span>FICO Score</span><strong>{{ risk_data.borrower_profile.fico_score }}</strong></li>
+                    <li><span>DTI Ratio</span><strong>{{ risk_data.borrower_profile.dti }}%</strong></li>
+                    <li><span>Revolving Util</span><strong>{{ risk_data.borrower_profile.revol_util }}%</strong></li>
+                </ul>
+
+                <h4 style="margin:0 0 10px; font-size:0.95rem;">Top SHAP Risk Drivers</h4>
+                <ul class="kv-list" style="margin-bottom:0;">
+                    {% for d in risk_data.top_shap_drivers %}
+                    <li>
+                        <code>{{ d.feature }}</code>
+                        <span class="{% if d.impact > 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ d.direction }} ({{ d.impact }})
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+            <div class="card-header">3. Predicted Time-to-Default Survival Curve S(t)</div>
+            <div class="card-body">
+                <svg id="survivalSvg" viewBox="0 0 560 280"></svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">4. GenAI Credit Analyst & Policy RAG Memo Generator</div>
+        <div class="card-body">
+            <form method="post" action="?loan_id={{ selected_loan_id }}" class="form-row">
+                {% csrf_token %}
+                <input type="text" name="user_question" value="{{ user_question }}"
+                       placeholder="Optional What-If Question: e.g., What IFRS 9 stage applies if DTI increases?">
+                <button type="submit" class="btn btn-success">Generate Credit Memo</button>
+            </form>
+
+            {% if memo_result %}
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+                <strong>Generated Credit Risk Memo ({{ memo_result.loan_id }})</strong>
+                <span class="badge-warn">{{ memo_result.ifrs9_stage }}</span>
+            </div>
+            <div class="memo-box">{{ memo_result.memo_text }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    const surv = JSON.parse('{{ survival_json|escapejs }}');
+    const points = [
+        { label: '6m', val: surv.month_6 * 100 },
+        { label: '12m', val: surv.month_12 * 100 },
+        { label: '24m', val: surv.month_24 * 100 },
+        { label: '36m', val: surv.month_36 * 100 },
+        { label: '48m', val: surv.month_48 * 100 },
+        { label: '60m', val: surv.month_60 * 100 }
+    ];
+
+    const svg = document.getElementById('survivalSvg');
+    const padL = 50, padR = 25, padT = 20, padB = 35, w = 485, h = 225;
+
+    let out = '';
+    [0, 25, 50, 75, 100].forEach(pct => {
+        const y = padT + h - (pct / 100) * h;
+        out += '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + w) + '" y2="' + y + '" stroke="#e2e8f0"/>';
+        out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#64748b">' + pct + '%</text>';
+    });
+
+    const coords = points.map((p, i) => ({
+        x: padL + (i / 5) * w,
+        y: padT + h - (p.val / 100) * h,
+        label: p.label,
+        val: p.val.toFixed(1)
+    }));
+
+    const linePath = coords.map((c, i) => (i === 0 ? 'M ' : 'L ') + c.x + ' ' + c.y).join(' ');
+    const areaPath = linePath + ' L ' + coords[5].x + ' ' + (padT + h) + ' L ' + coords[0].x + ' ' + (padT + h) + ' Z';
+
+    out += '<path d="' + areaPath + '" fill="rgba(37, 99, 235, 0.12)"/>';
+    out += '<path d="' + linePath + '" fill="none" stroke="#2563eb" stroke-width="3"/>';
+
+    coords.forEach(c => {
+        out += '<circle cx="' + c.x + '" cy="' + c.y + '" r="5" fill="#2563eb"/>';
+        out += '<text x="' + c.x + '" y="' + (c.y - 10) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">' + c.val + '%</text>';
+        out += '<text x="' + c.x + '" y="' + (padT + h + 20) + '" text-anchor="middle" font-size="11" fill="#475569">' + c.label + '</text>';
+    });
+
+    svg.innerHTML = out;
+</script>
+</body>
+</html>
