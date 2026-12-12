@@ -1,6 +1,6 @@
 # Credit Risk Survival & GenAI Engine
 
-An end-to-end **Credit Risk Analytics & Generative AI Platform** that predicts **when** a borrower is likely to default (Time-to-Event Survival Analysis) rather than just *if* they will default, explains borrower-level risk drivers using **SHAP**, and automates **IFRS 9 policy-grounded Credit Risk Memos** inside a full-stack **Django** web dashboard.
+An end-to-end **Credit Risk Analytics, Business Intelligence & Generative AI Platform** that predicts **when** a borrower is likely to default (Time-to-Event Survival Analysis) rather than just *if* they will default, validates statistical assumptions in **R**, visualizes portfolio risk in **Power BI**, explains borrower-level risk drivers using **SHAP**, and automates **IFRS 9 policy-grounded Credit Risk Memos** inside a full-stack **Django** web dashboard.
 
 ---
 
@@ -14,23 +14,35 @@ An end-to-end **Credit Risk Analytics & Generative AI Platform** that predicts *
 ## System Architecture
 
 ```text
-[SQLite & SQL Views] ──▶ [Python Survival Engine] ──▶ [SHAP Explainer] ──▶ [GenAI + Policy RAG] ──▶ [Django Web App]
- (Cohort & Loan Data)     (CoxPH Survival Curves S(t))   (Top Risk Drivers)    (IFRS 9 Risk Memos)     (Interactive UI)
+[SQLite & SQL Views] ──▶ [R Statistical Validation] (Kaplan-Meier, Log-Rank, Schoenfeld)
+        │
+        ├──▶ [Power BI Executive Dashboard] (Portfolio Cohort & Vintage Risk Analytics)
+        │
+        └──▶ [Python CoxPH + SHAP Engine] ──▶ [GenAI + Policy RAG] ──▶ [Django Web App]
 ```
 
-* **SQL Analytics (`sql/`):** Pre-aggregated SQL views (`vw_grade_risk_summary`, `vw_early_default_cohorts`, `vw_high_risk_watchlist`) for portfolio cohort default rates and watchlist filtering.
-* **Survival & Explainability Engine (`python_ai/predictor.py`):** Cox Proportional Hazards modeling (`lifelines`) with Concordance Index (C-index) evaluation and borrower-level SHAP risk attribution.
-* **GenAI & Policy RAG (`python_ai/genai_analyst.py`):** Retrieves internal lending and IFRS 9 staging rules (`data/credit_policy.txt`) and synthesizes structured credit review memos via Google Gemini (with deterministic offline fallback).
-* **Full-Stack Web Portal (`credit_portal/`):** Django web dashboard featuring SQL portfolio cohort tables, high-risk borrower selection, interactive SVG survival curves, and on-demand GenAI memo generation.
+* **SQL Analytics (`sql/`):** Pre-aggregated SQL views (`vw_grade_risk_summary`, `vw_early_default_cohorts`, `vw_high_risk_watchlist`) for cohort default rates and high-risk watchlist filtering.
+* **Statistical Validation in R (`r_stats/survival_validation.R`):** Kaplan-Meier survival curves, Log-Rank hypothesis testing, and Schoenfeld residual diagnostics (`survival`).
+* **Production Survival & Explainability (`python_ai/predictor.py`):** Cox Proportional Hazards modeling (`lifelines`) evaluated via Concordance Index (C-index) with borrower-level SHAP risk attributions.
+* **GenAI & Policy RAG (`python_ai/genai_analyst.py`):** Retrieves internal lending and IFRS 9 staging rules (`data/credit_policy.txt`) to generate audit-ready credit review memos via Google Gemini (with deterministic offline fallback).
+* **Executive BI & Web Portal (`powerb/` & `credit_portal/`):** Interactive Power BI portfolio dashboard plus a Django web portal for single-borrower survival curves and on-demand GenAI memo generation.
+
+---
+
+## Visual Outputs
+### R Kaplan-Meier Survival Validation
+![Kaplan-Meier Survival Curve](docs/r_kaplan_meier_curve.png)
+
+*(Add your Power BI and Django screenshots to `docs/` to display them here as well!)*
 
 ---
 
 ## Tech Stack
-* **Languages:** Python, SQL, HTML/CSS/JavaScript
-* **Statistical & ML Modeling:** `lifelines` (Cox Proportional Hazards), `shap`, `pandas`, `numpy`, `scikit-learn`
+* **Languages:** Python, R, SQL, HTML/CSS/JavaScript
+* **Statistical & ML Modeling:** `lifelines` (Cox Proportional Hazards), R `survival`, `shap`, `pandas`, `numpy`, `scikit-learn`
+* **Business Intelligence:** Power BI Desktop (DAX measures & interactive portfolio slicing)
 * **Generative AI:** Policy-Grounded RAG, Google Gemini API (`google-genai`)
 * **Web Framework & Database:** Django, SQLite
-* **Development Environment:** VS Code, Git & GitHub
 
 ---
 
@@ -50,10 +62,13 @@ pip install -r requirements.txt
 python data/prepare_db.py
 python python_ai/predictor.py
 
-# 4. (Optional) Set Gemini API Key for live LLM synthesis
+# 4. Run R statistical validation
+Rscript r_stats/survival_validation.R
+
+# 5. (Optional) Set Gemini API Key for live LLM synthesis
 set GEMINI_API_KEY=your_api_key_here
 
-# 5. Launch the Django dashboard
+# 6. Launch the Django dashboard
 cd credit_portal
 python manage.py migrate
 python manage.py runserver
