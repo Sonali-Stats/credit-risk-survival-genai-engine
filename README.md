@@ -30,10 +30,17 @@ An end-to-end **Credit Risk Analytics, Business Intelligence & Generative AI Pla
 ---
 
 ## Visual Outputs
+
+### 1. Power BI Executive Credit Portfolio Dashboard
+![Power BI Dashboard](docs/powerbi_dashboard.png)
+
+### 2. Django Survival Analysis & GenAI Credit Analyst Portal
+![Django Dashboard](docs/Django_dashboard.png)
+
 ### R Kaplan-Meier Survival Validation
 ![Kaplan-Meier Survival Curve](docs/r_kaplan_meier_curve.png)
 
-*(Add your Power BI and Django screenshots to `docs/` to display them here as well!)*
+
 
 ---
 
